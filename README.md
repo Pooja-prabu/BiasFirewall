@@ -1,145 +1,129 @@
-# 🚀 AI Bias Firewall  
-### *Real-Time Fairness Layer for AI Systems*
+# Bias Firewall
 
-> 🛡️ Detect. Audit. Correct. — Before AI reaches the user.
+Bias Firewall is a local analysis tool for reviewing prompts, policies, and decision criteria for text signals that may relate to protected attributes or proxy variables.
 
----
+The project includes a browser-based analysis studio, a Python detector service, and a separate Node.js API. The analysis studio currently sends text to the local detector and displays heuristic findings for human review.
 
-## 🌍 Problem
+## Frontend
 
-AI systems are increasingly used in **hiring, finance, and healthcare**, but they often inherit **hidden biases** from training data.
+The analysis studio lets you:
 
-These biases:
-- Are **invisible to users**
-- Lead to **unfair decisions**
-- Reduce **trust in AI systems**
+- Paste up to 50,000 characters for review.
+- Try sample hiring and lending criteria.
+- View a 0–100 bias indicator, detected protected attributes, and potential proxy variables.
+- Review matched text, heuristic confidence values, and suggested decision points.
+- Check whether the local detector is available.
 
----
+### Screenshots
 
-## 💡 Solution
+Add your screenshots of the current analysis studio here when they are ready.
 
-**AI Bias Firewall** is a **real-time fairness layer** that sits between users and AI models to ensure every response is:
+## How analysis works
 
-✅ Monitored  
-✅ Audited  
-✅ Corrected  
+```text
+Browser analysis studio
+        │  POST /analyze
+        ▼
+Python FastAPI detector (:5001)
+        ├── protected-attribute keyword and pattern checks
+        ├── proxy-variable pattern checks
+        └── weighted heuristic indicator (0–100)
+```
 
-— *before it reaches the user*
+The detector uses keyword and pattern-based rules; it does not determine intent, prove discrimination, or make decisions about people. Results can include false positives or miss context, so review findings before acting on them.
 
-# Deployed Link - CHECK IT OUT!!!
-https://bias-detector-service-1098515389701.us-central1.run.app/
+The Node.js API is a separate companion service. It provides routes for authentication, chat, bias reports, dashboards, logs, and retraining exports. It also contains an LLM pipeline with provider adapters for Google, NVIDIA, and GitHub Models. The current static analysis studio talks directly to the Python detector rather than to this API.
 
----
+## Run locally
 
-## ⚙️ How It Works
+You will need Python 3.10 or newer and Node.js for the optional API.
 
-Our system uses a **4-stage bias mitigation pipeline**:
+### 1. Start the detector
 
-<img width="575" height="239" alt="Screenshot 2026-05-01 at 8 34 45 PM" src="https://github.com/user-attachments/assets/fa61dd05-408c-4ed4-a740-8aa971f9db44" />
+From the repository root:
 
+```bash
+cd bias-detector-tool
+python -m venv .venv
+```
 
----
+Activate the virtual environment:
 
-## 🔥 Key Features
+```bash
+# macOS / Linux
+source .venv/bin/activate
 
-- 🧠 **Real-Time Bias Detection**
-- ⚖️ **Automatic Bias Correction (Wrapper Engine)**
-- 📊 **Live Bias Score & Confidence Indicators**
-- 🔍 **Transparent Audit Logs & Reasoning**
-- 📈 **Dashboard for Bias Trends & Analysis**
-- 🔄 **Retraining Dataset Generation**
-- 🧪 **Demo Mode (Force Bias Simulation)**
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+```
 
----
+Install the Python dependencies and run the service:
 
-## 🖥️ Product Overview
+```bash
+python -m pip install -r requirements.txt
+python -m uvicorn detector:app --host 127.0.0.1 --port 5001 --reload
+```
 
-### 💬 Chat Interface
-- Accepts prompts & documents  
-- Shows **live bias pipeline in action**  
-- Displays:
-  - Bias score  
-  - Confidence level  
-  - Wrapper applied indicator  
+The detector health endpoint is available at `http://127.0.0.1:5001/health`.
 
-### 📊 Dashboard
-- Tracks:
-  - Bias trends over time  
-  - High-risk attributes  
-  - Wrapper usage rate  
-- Enables:
-  - Dataset preparation for retraining  
-  - Full audit inspection  
+### 2. Serve the frontend
 
----
+In a second terminal, from the repository root:
 
-## 🎯 Demo
+```bash
+cd frontend
+python -m http.server 5173
+```
 
-🚨 **Biased Output Detected → Automatically Corrected**
+Open `http://localhost:5173`. Keep the detector running while using the analysis studio.
 
-The system:
-1. Detects bias in real-time  
-2. Flags it with a score  
-3. Regenerates a **fair and neutral response**
+### 3. Run the Node.js API (optional)
 
----
-<img width="1470" height="838" alt="Screenshot 2026-04-28 at 10 33 16 PM" src="https://github.com/user-attachments/assets/5575acd7-9080-4440-a1f0-8081fa636074" />
+In another terminal:
 
----
-<img width="1464" height="838" alt="Screenshot 2026-04-28 at 10 38 24 PM" src="https://github.com/user-attachments/assets/70e47804-e1ef-4320-987c-baa7125f34d4" />
----
-<img width="1470" height="834" alt="Screenshot 2026-04-28 at 10 35 39 PM" src="https://github.com/user-attachments/assets/88882d04-d408-45d0-8f83-a5809e961975" />
----
-## 🏗️ Tech Stack
+```bash
+cd backend
+npm ci
+npm start
+```
 
-### Frontend
-- Vanilla HTML + Vanilla js  
-- Tailwind CSS + shadcn/ui  
-- Zustand (State Management)  
-- Recharts (Visualization)  
-- WebSockets (Real-time updates)
+The API listens on `http://localhost:3000` by default. It uses a local SQLite database unless Supabase connection settings are provided. LLM and Supabase features require their respective credentials. Configure secrets through environment variables or a local `.env` file at the repository root; do not commit credentials.
 
-### Backend
-- FastAPI (Python)  
-- spaCy + scikit-learn (Bias Detection)  
-- Multi-LLM Support (Gemini AI api , nvidia llm)  
-- PostgreSQL + Redis  
-- Celery (Async tasks)
+## Detector API
 
-  
-### ☁️ Deployment
-- Google Cloud Platform (GCP)  
-- Scalable backend services & API hosting  
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/health` | Check detector status |
+| `POST` | `/analyze` | Analyze text and return the indicator and findings |
 
----
+Example request:
 
-## 📂 Project Structure
-frontend/ → HTML, Tailwind CSS, Js (Chat + Dashboard)
-backend/ → FastAPI + Bias Pipeline
-data/ → Logs & retraining datasets
----
+```json
+{
+  "text": "Review applicants from affluent neighborhoods with stable employment histories."
+}
+```
 
-##🌱 Impact
-- Promotes Responsible AI
-- Reduces algorithmic discrimination
-- Increases transparency & trust
-- Works across industries
----
-## 🔮 Future Scope
-- Plug-and-play fairness API
-- Enterprise integrations
-- Domain-specific bias policies
-- Automated fine-tuning pipelines
----
-##🤝 Contributing
+The analysis endpoint accepts text from 1 to 50,000 characters. Its response includes `input_bias_score`, `protected_attributes`, `proxy_variables`, and `decision_points`.
 
-Contributions are welcome!
-Feel free to open issues or submit pull requests.
+## Project layout
 
-## License
+```text
+frontend/                 Static analysis studio (HTML, CSS, JavaScript)
+bias-detector-tool/       FastAPI detector and heuristic analysis rules
+backend/                  Express API, pipeline, provider adapters, and database access
+docs/                     API and implementation notes
+start.sh                  Existing unified startup script
+```
 
-- MIT License
+## Configuration
 
-## Final Thought
+The Node.js API reads configuration from environment variables, including:
 
-# AI should not just be intelligent — it should be fair.
+- `PORT` and `CORS_ORIGIN`
+- `BIAS_DETECTOR_URL` and `BIAS_THRESHOLD`
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`
+- `GOOGLE_API_KEY`, `NVIDIA_API_KEY`, and `GITHUB_API_KEY`
+- `ENCRYPTION_SECRET`
+
+Only provide the credentials needed for the services you configure. Keep secret values out of source control.
